@@ -707,10 +707,11 @@
     .btn-danger:hover {
       background: #be123c;
     }
-    /* Tables */
+    /* Tables wrap with support for vertical scrolling */
     .table-wrap {
       width: 100%;
-      overflow-x: auto;
+      overflow: auto; /* Handles both overflow-x and overflow-y as requested */
+      max-height: 480px; /* Limits height and enables vertical scroll */
       border: 1px solid var(--border);
       border-radius: var(--radius);
       background: var(--surface);
@@ -816,6 +817,109 @@
       font-weight: 800;
       letter-spacing: -0.5px;
     }
+    
+    /* Custom Datepicker Styles */
+    .date-picker-container {
+      position: relative;
+      width: 100%;
+    }
+    .date-picker-container .input {
+      padding-right: 40px; /* Make space for calendar icon */
+    }
+    .date-picker-container .calendar-icon-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      z-index: 2;
+    }
+    .date-picker-container .calendar-icon-btn:hover {
+      color: var(--brand);
+    }
+    .custom-datepicker-popup {
+      position: absolute;
+      z-index: 1000;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      padding: var(--space-3);
+      width: 280px;
+      display: none;
+      user-select: none;
+    }
+    .custom-datepicker-popup.open {
+      display: block;
+    }
+    .datepicker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-2);
+    }
+    .datepicker-header button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--ink-secondary);
+      padding: 4px var(--space-2);
+      border-radius: 4px;
+    }
+    .datepicker-header button:hover {
+      background: var(--surface-subtle);
+    }
+    .datepicker-month-year {
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .datepicker-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: var(--space-1);
+    }
+    .datepicker-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+    }
+    .datepicker-day {
+      text-align: center;
+      padding: 6px 0;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 6px;
+      color: var(--ink-secondary);
+    }
+    .datepicker-day:hover {
+      background: var(--surface-subtle);
+    }
+    .datepicker-day.other-month {
+      color: var(--border-strong);
+      opacity: 0.4;
+    }
+    .datepicker-day.selected {
+      background: var(--brand);
+      color: var(--brand-ink) !important;
+      font-weight: 700;
+    }
+    .datepicker-day.today {
+      box-shadow: inset 0 0 0 1px var(--brand);
+      font-weight: 700;
+    }
+
     @media (max-width: 768px) {
       .container { padding: var(--space-4); }
       .card { padding: var(--space-4); }
@@ -1025,7 +1129,7 @@
             <div class="section-header">
               <div>
                 <h2 class="section-title">สถานะล่าสุดของมิเตอร์แต่ละรหัส</h2>
-                <p class="section-desc">สรุปตำแหน่งและสภาพปัจจุบันของมิเตอร์ที่ลงทะเบียน</p>
+                <p class="section-desc">สรุปตำแหน่งและสภาพปัจจุบันของมิเตอร์ที่ลงทะเบียน (ตารางเลื่อนได้ทั้งแนวตั้งและแนวนอน)</p>
               </div>
             </div>
             
@@ -1061,7 +1165,7 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">📦 ตรวจสอบมิเตอร์คงคลังพร้อมใช้ และเบิกใช้ด่วน</h2>
-              <p class="section-desc">ค้นหามิเตอร์ที่มีอยู่ในสต็อกคลังสะสม (ทั้งคลังใหม่และคลังเก่า) และสั่งทำรายการเบิกใช้ได้ทันที</p>
+              <p class="section-desc">ค้นหามิเตอร์ที่มีอยู่ในสต็อกคลังสะสม (ทั้งคลังใหม่และคลังเก่า) และสั่งทำรายการเบิกใช้ได้ทันที (ตารางเลื่อนได้ทั้งแนวตั้งและแนวนอน)</p>
             </div>
           </div>
 
@@ -1251,14 +1355,24 @@
                 </div>
 
                 <div class="form-group" id="customerNumberGroup">
-                  <label for="recordCustomerNumber" id="recordCustomerNumberLabel">หมายเลขผู้ใช้ไฟ <span class="req-star">*</span></label>
-                  <input type="text" id="recordCustomerNumber" class="input" placeholder="ระบุหมายเลขผู้ใช้ไฟ เช่น CA-0200123456" required>
-                  <div id="errCustomerNumber" class="field-error">กรุณาระบุหมายเลขผู้ใช้ไฟ</div>
+                  <label for="recordCustomerNumber" id="recordCustomerNumberLabel">หมายเลขผู้ใช้ไฟ (CA) / หรือระบุชื่อผู้ใช้ไฟกรณีผู้ใช้ใหม่ <span class="req-star">*</span></label>
+                  <input type="text" id="recordCustomerNumber" class="input" placeholder="ระบุเลข CA หรือป้อนชื่อผู้ใช้ไฟ" required>
+                  <div id="errCustomerNumber" class="field-error">กรุณาระบุรหัส CA หรือชื่อผู้ใช้ไฟ</div>
                 </div>
 
                 <div class="form-group">
                   <label for="recordDate">วันที่ลงบันทึก <span class="req-star">*</span></label>
-                  <input type="date" id="recordDate" class="input" required>
+                  <div class="date-picker-container">
+                    <input type="text" id="recordDate" class="input custom-date-input" placeholder="วว/ดด/ปปปป" autocomplete="off" required>
+                    <button type="button" class="calendar-icon-btn" tabindex="-1">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                      </svg>
+                    </button>
+                  </div>
                   <div id="errRecordDate" class="field-error">กรุณาระบุวันที่ลงบันทึก</div>
                 </div>
               </div>
@@ -1297,7 +1411,7 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">ประวัติการลงบันทึกมิเตอร์ทั้งหมด</h2>
-              <p class="section-desc">ตรวจสอบรายการเบิกใช้ นำเข้า และแจ้งชำรุด พร้อมลบรายการซ้ำซ้อน</p>
+              <p class="section-desc">ตารางรายการประวัติพร้อมตัวกรองและการประมวลผล (ตารางเลื่อนได้ทั้งแนวตั้งและแนวนอน)</p>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button" class="btn btn-danger btn-sm admin-only-btn" id="bulkDeleteRecordsBtn" style="display: none; font-weight: 700; background: var(--damage-color); color: white;">
@@ -1331,7 +1445,17 @@
             </div>
             <div>
               <label for="filterDate">กรองตามวันที่</label>
-              <input type="date" id="filterDate" class="input">
+              <div class="date-picker-container">
+                <input type="text" id="filterDate" class="input custom-date-input" placeholder="วว/ดด/ปปปป" autocomplete="off">
+                <button type="button" class="calendar-icon-btn" tabindex="-1">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </button>
+              </div>
             </div>
             <div>
               <button type="button" class="btn btn-secondary" id="clearFilterBtn" style="width: 100%;">ล้างตัวกรอง</button>
@@ -1350,7 +1474,7 @@
                   <th>คำอธิบายพัสดุ</th>
                   <th>แอมป์/อัตราส่วน</th>
                   <th>เลขอ่าน</th>
-                  <th>หมายเลขผู้ใช้ไฟ</th>
+                  <th>ผู้ใช้ไฟ / รหัส CA</th>
                   <th>รหัสผู้ใช้</th>
                   <th>ชื่อผู้บันทึก</th>
                   <th>หมายเหตุ / อาการชำรุด</th>
@@ -1443,7 +1567,7 @@
                 <th>เลขอ่าน</th>
                 <th>คำอธิบายพัสดุ</th>
                 <th>ขนาดแอมป์</th>
-                <th>หมายเลขผู้ใช้ไฟ CA</th>
+                <th>ผู้ใช้ไฟ / รหัส CA</th>
                 <th>ผู้บันทึก</th>
                 <th>รูปภาพ</th>
                 <th>หมายเหตุ / รายละเอียด</th>
@@ -1563,17 +1687,18 @@
   <div id="excelPreviewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="excelPreviewTitle">
     <div class="modal-card" style="max-width: 860px; overflow-y: auto; max-height: 90vh;">
       <div class="modal-header">
-        <h3 class="modal-title" id="excelPreviewTitle">📋 ตรวจสอบข้อมูลก่อนการนำเข้าคลังมิเตอร์</h3>
+        <h3 class="modal-title" id="excelPreviewTitle">📋 ตรวจสอบและกรองข้อมูลมิเตอร์ใน Excel</h3>
         <button type="button" class="btn btn-secondary btn-sm" id="closeExcelPreviewBtn">ยกเลิก</button>
       </div>
       <div style="padding: var(--space-2) 0;">
-        <p style="font-size: 13.5px; color: var(--muted);">ระบบได้อ่านไฟล์สำเร็จตามที่กำหนดไว้ ตรวจสอบข้อมูลด้านล่างให้ถูกต้องก่อนกดเซฟบันทึกลงสู่ระบบ</p>
+        <p style="font-size: 13.5px; color: var(--muted);">ระบบได้ตรวจเช็คความถูกต้องและค้นหารายการซ้ำซ้อนในคลังระบบคลาวด์และในไฟล์ Excel เรียบร้อยแล้ว</p>
         
-        <div class="table-wrap" style="max-height: 480px; overflow-y: auto;">
+        <div class="table-wrap" style="max-height: 400px; overflow-y: auto;">
           <table>
             <thead>
               <tr>
                 <th>แถว</th>
+                <th>สถานะตรวจสอบ</th>
                 <th>PEA มิเตอร์</th>
                 <th>สภาพมิเตอร์</th>
                 <th>คำอธิบายรหัสพัสดุ</th>
@@ -1588,7 +1713,7 @@
           </table>
         </div>
 
-        <div style="margin-top: var(--space-4); display: flex; justify-content: space-between; align-items: center;">
+        <div style="margin-top: var(--space-4); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
           <span style="font-size: 14.5px; font-weight: 700; color: var(--brand);" id="excelParsedCountText">พบมิเตอร์ทั้งหมด: 0 ลูก</span>
           <div style="display: flex; gap: var(--space-2);">
             <button type="button" class="btn btn-secondary" id="cancelExcelImportBtn">ยกเลิก</button>
@@ -1664,8 +1789,8 @@
                 <input type="text" id="editMeterReading" class="input" required>
               </div>
               <div class="form-group">
-                <label for="editCustomerNumber" id="editCustomerNumberLabel">หมายเลขผู้ใช้ไฟ <span class="req-star">*</span></label>
-                <input type="text" id="editCustomerNumber" class="input" required>
+                <label for="editCustomerNumber" id="editCustomerNumberLabel">หมายเลขผู้ใช้ไฟ (CA) / หรือระบุชื่อผู้ใช้ไฟ</label>
+                <input type="text" id="editCustomerNumber" class="input">
               </div>
             </div>
             <div>
@@ -1679,7 +1804,17 @@
               </div>
               <div class="form-group">
                 <label for="editDate">วันที่บันทึก <span class="req-star">*</span></label>
-                <input type="date" id="editDate" class="input" required>
+                <div class="date-picker-container">
+                  <input type="text" id="editDate" class="input custom-date-input" placeholder="วว/ดด/ปปปป" autocomplete="off" required>
+                  <button type="button" class="calendar-icon-btn" tabindex="-1">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1735,6 +1870,222 @@
   </div>
 
   <script>
+    // Custom Datepicker Utility Setup
+    function setupCustomDatePicker(inputEl) {
+      let internalValue = '';
+      const container = inputEl.closest('.date-picker-container');
+      const btn = container ? container.querySelector('.calendar-icon-btn') : null;
+
+      function formatToDisplay(isoStr) {
+        if (!isoStr) return '';
+        const parts = isoStr.split('-');
+        if (parts.length !== 3) return isoStr;
+        const year = Number(parts[0]);
+        const displayYear = year + 543; // Thai Buddhist Era Year
+        return `${parts[2]}/${parts[1]}/${displayYear}`;
+      }
+
+      function parseFromDisplay(displayStr) {
+        if (!displayStr) return '';
+        const parts = displayStr.split('/');
+        if (parts.length !== 3) return '';
+        const day = parts[0].padStart(2, '0');
+        const month = parts[1].padStart(2, '0');
+        let year = Number(parts[2]);
+        if (year > 2400) {
+          year = year - 543; // Convert B.E. to A.D.
+        }
+        return `${year}-${month}-${day}`;
+      }
+
+      function updateRawInputValue(el, val) {
+        const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        descriptor.set.call(el, val);
+      }
+
+      Object.defineProperty(inputEl, 'value', {
+        get: function() {
+          return internalValue;
+        },
+        set: function(val) {
+          internalValue = val || '';
+          inputEl.defaultValue = val || '';
+          const displayVal = formatToDisplay(val);
+          inputEl.value_display_only = displayVal;
+          updateRawInputValue(inputEl, displayVal);
+        },
+        configurable: true
+      });
+
+      inputEl.addEventListener('input', (e) => {
+        let clean = inputEl.value.replace(/[^0-9/]/g, '');
+        if (clean.length === 2 && !clean.includes('/') && e.inputType !== 'deleteContentBackward') {
+          clean = clean + '/';
+        } else if (clean.length === 5 && clean.split('/').length === 2 && e.inputType !== 'deleteContentBackward') {
+          clean = clean + '/';
+        }
+        updateRawInputValue(inputEl, clean);
+        internalValue = parseFromDisplay(clean);
+        inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+
+      const popup = document.createElement('div');
+      popup.className = 'custom-datepicker-popup';
+      document.body.appendChild(popup);
+
+      function positionPopup() {
+        const rect = inputEl.getBoundingClientRect();
+        popup.style.top = `${rect.bottom + window.scrollY + 4}px`;
+        popup.style.left = `${rect.left + window.scrollX}px`;
+      }
+
+      let currentYear = new Date().getFullYear();
+      let currentMonth = new Date().getMonth();
+
+      function renderCalendar() {
+        popup.innerHTML = '';
+        const header = document.createElement('div');
+        header.className = 'datepicker-header';
+        
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.innerHTML = '&#9664;';
+        prevBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          currentMonth--;
+          if (currentMonth < 0) {
+            currentMonth = 11;
+            currentYear--;
+          }
+          renderCalendar();
+        });
+        
+        const title = document.createElement('span');
+        title.className = 'datepicker-month-year';
+        const monthNames = [
+          'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+          'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+        ];
+        title.textContent = `${monthNames[currentMonth]} ${currentYear + 543}`;
+        
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.innerHTML = '&#9654;';
+        nextBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          currentMonth++;
+          if (currentMonth > 11) {
+            currentMonth = 0;
+            currentYear++;
+          }
+          renderCalendar();
+        });
+        
+        header.appendChild(prevBtn);
+        header.appendChild(title);
+        header.appendChild(nextBtn);
+        popup.appendChild(header);
+
+        const weekdays = document.createElement('div');
+        weekdays.className = 'datepicker-weekdays';
+        ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].forEach(day => {
+          const d = document.createElement('div');
+          d.textContent = day;
+          weekdays.appendChild(d);
+        });
+        popup.appendChild(weekdays);
+
+        const daysContainer = document.createElement('div');
+        daysContainer.className = 'datepicker-days';
+
+        const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+        const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+        const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
+
+        for (let i = firstDay - 1; i >= 0; i--) {
+          const dayEl = document.createElement('div');
+          dayEl.className = 'datepicker-day other-month';
+          dayEl.textContent = daysInPrevMonth - i;
+          daysContainer.appendChild(dayEl);
+        }
+
+        const selectedDate = internalValue ? new Date(internalValue) : null;
+        const selectedY = selectedDate ? selectedDate.getFullYear() : null;
+        const selectedM = selectedDate ? selectedDate.getMonth() : null;
+        const selectedD = selectedDate ? selectedDate.getDate() : null;
+        const today = new Date();
+
+        for (let i = 1; i <= daysInMonth; i++) {
+          const dayEl = document.createElement('div');
+          dayEl.className = 'datepicker-day';
+          dayEl.textContent = i;
+          if (selectedY === currentYear && selectedM === currentMonth && selectedD === i) {
+            dayEl.classList.add('selected');
+          }
+          if (today.getFullYear() === currentYear && today.getMonth() === currentMonth && today.getDate() === i) {
+            dayEl.classList.add('today');
+          }
+          dayEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const yearStr = currentYear;
+            const monthStr = String(currentMonth + 1).padStart(2, '0');
+            const dayStr = String(i).padStart(2, '0');
+            inputEl.value = `${yearStr}-${monthStr}-${dayStr}`;
+            popup.classList.remove('open');
+            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+          daysContainer.appendChild(dayEl);
+        }
+
+        const totalDays = firstDay + daysInMonth;
+        const remainingDays = 42 - totalDays;
+        for (let i = 1; i <= remainingDays; i++) {
+          const dayEl = document.createElement('div');
+          dayEl.className = 'datepicker-day other-month';
+          dayEl.textContent = i;
+          daysContainer.appendChild(dayEl);
+        }
+        popup.appendChild(daysContainer);
+      }
+
+      function toggleCalendar(e) {
+        e.stopPropagation();
+        document.querySelectorAll('.custom-datepicker-popup').forEach(p => {
+          if (p !== popup) p.classList.remove('open');
+        });
+        const isOpen = popup.classList.contains('open');
+        if (!isOpen) {
+          const refDate = internalValue ? new Date(internalValue) : new Date();
+          if (!isNaN(refDate)) {
+            currentYear = refDate.getFullYear();
+            currentMonth = refDate.getMonth();
+          }
+          renderCalendar();
+          positionPopup();
+          popup.classList.add('open');
+        } else {
+          popup.classList.remove('open');
+        }
+      }
+
+      inputEl.addEventListener('click', toggleCalendar);
+      if (btn) btn.addEventListener('click', toggleCalendar);
+
+      document.addEventListener('click', (e) => {
+        if (!popup.contains(e.target) && e.target !== inputEl && (!btn || !btn.contains(e.target))) {
+          popup.classList.remove('open');
+        }
+      });
+
+      window.addEventListener('scroll', () => {
+        if (popup.classList.contains('open')) positionPopup();
+      }, { passive: true });
+      window.addEventListener('resize', () => {
+        if (popup.classList.contains('open')) positionPopup();
+      }, { passive: true });
+    }
+
     (function () {
       
       // 1. FIREBASE CONFIGURATION
@@ -1749,7 +2100,7 @@
       };
 
       const STORAGE_KEYS = {
-        USERS: 'electric_meter_app_users_v3',
+        USERS: 'electric_meter_app_records_v3',
         RECORDS: 'electric_meter_app_records_v3',
         CURRENT_USER: 'electric_meter_app_current_user_v3',
         ADMIN_PASSCODE: 'electric_meter_app_admin_passcode_v3',
@@ -1853,13 +2204,15 @@
               ...rec,
               parcelDesc: rec.parcelDesc || '',
               ampRatio: rec.ampRatio || '',
-              meterStatus: rec.meterStatus || 'new'
+              meterStatus: rec.meterStatus || 'new',
+              customerName: rec.customerName || ''
             });
           } else {
             const entry = map.get(key);
             if (!entry.parcelDesc && rec.parcelDesc) entry.parcelDesc = rec.parcelDesc;
             if (!entry.ampRatio && rec.ampRatio) entry.ampRatio = rec.ampRatio;
             if (!entry.meterStatus && rec.meterStatus) entry.meterStatus = rec.meterStatus;
+            if (!entry.customerName && rec.customerName) entry.customerName = rec.customerName;
           }
         });
         return map;
@@ -2774,7 +3127,7 @@
 
           const currentSelected = stockMeterSelect.value;
           const optionsHtml = [
-            `<option value="">-- เลือกมิเตอร์ในคลังพร้อมเบิก (${inStockList.length} เครื่อง) หรือพิมพ์รหัส PEA ด้านล่าง --</option>`
+            `<option value="">-- เลือกมิเตอร์คงคลัง หรือพิมพ์รหัส PEA ด้านล่าง --</option>`
           ];
 
           inStockList.forEach((rec) => {
@@ -2888,6 +3241,11 @@
           recordMeterReading.placeholder = `เลขอ่านล่าสุดในระบบคือ ${matched.meterReading}`;
         }
 
+        // Fill customer info if available
+        if (matched.customerNumber && recordCustomerNumber && !recordCustomerNumber.value.trim()) {
+          recordCustomerNumber.value = matched.customerNumber;
+        }
+
         if (autoFillMeterNotice) {
           const condText = cond === 'new' ? '🟢 คลังใหม่' : '🟣 คลังเก่า';
           const stateText = getSignTypeLabel(matched.type);
@@ -2972,21 +3330,21 @@
             recordNoteLabel.innerHTML = 'หมายเหตุ / รายละเอียดหากมิเตอร์ชำรุด';
           }
         }
-        if (recordCustomerNumberLabel && recordCustomerNumber) {
+
+        // Adjust CA label based on mode (Since Customer Name field is removed)
+        if (recordCustomerNumberLabel) {
           if (mode === 'withdraw') {
-            recordCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (ติดตั้งให้ CA) <span class="req-star">*</span>';
-            recordCustomerNumber.placeholder = 'ระบุหมายเลข CA สำหรับเบิกไปติดตั้ง';
-            if (errCustomerNumber) errCustomerNumber.textContent = 'กรุณาระบุหมายเลข CA สำหรับติดตั้ง';
+            recordCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (รหัส CA) / หรือระบุชื่อผู้ใช้ไฟกรณีผู้ใช้ใหม่ <span class="req-star">*</span>';
+            recordCustomerNumber.placeholder = 'กรอกรหัส CA หรือชื่อผู้ใช้ไฟโดยตรง';
           } else if (mode === 'import') {
-            recordCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (ถอดมาจาก CA / หรือคลัง)';
-            recordCustomerNumber.placeholder = 'ระบุหมายเลข CA ที่ถอดมิเตอร์คืนมา (ถ้าเป็นมิเตอร์ใหม่เว้นว่างได้)';
-            if (errCustomerNumber) errCustomerNumber.textContent = 'กรุณาระบุหมายเลข CA ที่ถอดคืนมา';
+            recordCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (รหัส CA) / หรือชื่อผู้ใช้ไฟ';
+            recordCustomerNumber.placeholder = 'ระบุรหัส CA หรือชื่อผู้ใช้ไฟที่ถอดคืนมา (ถ้ามี)';
           } else {
-            recordCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ CA';
-            recordCustomerNumber.placeholder = 'ระบุหมายเลข CA ที่เกี่ยวข้อง (ถ้ามี)';
-            if (errCustomerNumber) errCustomerNumber.textContent = 'กรุณาระบุหมายเลขผู้ใช้ไฟ CA';
+            recordCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (รหัส CA) / หรือชื่อผู้ใช้ไฟ';
+            recordCustomerNumber.placeholder = 'ระบุรายละเอียด CA หรือชื่อผู้ใช้ไฟเกี่ยวข้อง (ถ้ามี)';
           }
         }
+
         if (errCustomerNumber) errCustomerNumber.classList.remove('visible');
         populateAutoFillChoices();
       }
@@ -3146,10 +3504,16 @@
             if (errMeterReading) errMeterReading.classList.add('visible');
             valid = false;
           }
+
+          // Require customer information (CA / name) when withdrawing
           if (typeVal === 'withdraw' && !customerNumberVal) {
-            if (errCustomerNumber) errCustomerNumber.classList.add('visible');
+            if (errCustomerNumber) {
+              errCustomerNumber.textContent = 'กรุณากรอกหมายเลข CA หรือชื่อผู้ใช้ไฟเพื่อติดตั้ง';
+              errCustomerNumber.classList.add('visible');
+            }
             valid = false;
           }
+
           if (!dateVal) {
             if (errRecordDate) errRecordDate.classList.add('visible');
             valid = false;
@@ -3175,6 +3539,7 @@
             meterCode: meterCodeVal,
             meterReading: meterReadingVal,
             customerNumber: customerNumberVal || (typeVal === 'import' ? 'คลังมิเตอร์' : ''),
+            customerName: '', // custom name merged into customerNumber field as requested
             userId: currentUser.userId,
             userName: currentUser.name,
             userPhone: currentUser.phone,
@@ -3209,7 +3574,7 @@
           const customerActionText = typeVal === 'withdraw'
             ? ` | ติดตั้งให้ผู้ใช้ไฟ: ${newRecord.customerNumber}`
             : typeVal === 'import' && newRecord.customerNumber
-              ? ` | ถอดจาก/แหล่งที่มา: ${newRecord.customerNumber}`
+              ? ` | ถอดจาก: ${newRecord.customerNumber}`
               : newRecord.customerNumber
                 ? ` | ผู้ใช้ไฟ: ${newRecord.customerNumber}`
                 : '';
@@ -3450,6 +3815,12 @@
         if (colIndexes.removeDate === -1) colIndexes.removeDate = 13; 
         if (colIndexes.reading === -1) colIndexes.reading = 14; 
 
+        const seenInExcel = new Set();
+        const duplicatesInExcelSet = new Set();
+        const currentLatestMap = getLatestMeterMap();
+
+        // Pass 1: Parse data and identify duplicates *within* the Excel itself
+        const parsedTemp = [];
         for (let i = headerRowIndex + 1; i < rows.length; i++) {
           const r = rows[i];
           if (!r || r.length === 0) continue;
@@ -3475,10 +3846,18 @@
             stockStatus = 'new';
           }
 
-          parsedExcelRowsToImport.push({
+          const peaKey = normalizeMeterKey(rawPEA);
+          if (seenInExcel.has(peaKey)) {
+            duplicatesInExcelSet.add(peaKey);
+          }
+          seenInExcel.add(peaKey);
+
+          parsedTemp.push({
             meterCode: rawPEA,
+            peaKey: peaKey,
             meterReading: rawReading || '0',
             customerNumber: 'CA-IMPORT', 
+            customerName: '',
             installDate: isoInstallDate,
             date: isoRemoveDate || getTodayIso(), 
             note: rawReason || rawParcelDesc || '',
@@ -3488,22 +3867,67 @@
           });
         }
 
+        // Pass 2: Perform Duplicate checking & Validation rules on each parsed record
+        let hasErrors = false;
+        parsedTemp.forEach(m => {
+          const systemTx = currentLatestMap.get(m.peaKey);
+          
+          m.validationStatus = 'OK';
+          m.validationMessage = '✅ ปกติ';
+
+          // Rule 1: Catch Duplicates within Excel File
+          if (duplicatesInExcelSet.has(m.peaKey)) {
+            m.validationStatus = 'ERROR';
+            m.validationMessage = '❌ ซ้ำในไฟล์ Excel';
+            hasErrors = true;
+          } 
+          // Rule 2: Catch Duplicates existing in system stock as active "import"
+          else if (systemTx && systemTx.type === 'import') {
+            m.validationStatus = 'ERROR';
+            m.validationMessage = '❌ มีในระบบคลังแล้ว';
+            hasErrors = true;
+          }
+
+          parsedExcelRowsToImport.push(m);
+        });
+
         if (parsedExcelRowsToImport.length === 0) {
           throw new Error('ไม่พบข้อมูลหมายเลข PEA มิเตอร์ที่ถูกต้องในไฟล์ Excel ค่ะ');
         }
 
-        renderExcelPreviewTable();
+        renderExcelPreviewTable(hasErrors);
         if (excelParsedCountText) excelParsedCountText.textContent = `พบข้อมูลมิเตอร์ทั้งหมด: ${parsedExcelRowsToImport.length} ลูก`;
         if (excelImportFeedback) excelImportFeedback.className = 'inline-feedback';
         if (excelPreviewModal) excelPreviewModal.classList.add('open');
       }
 
-      function renderExcelPreviewTable() {
+      function renderExcelPreviewTable(hasErrors) {
         if (!excelPreviewTableBody) return;
+        
+        // Disable Excel confirmation button if validation errors exist
+        const confirmBtn = document.getElementById('confirmExcelImportBtn');
+        if (confirmBtn) {
+          if (hasErrors) {
+            confirmBtn.disabled = true;
+            confirmBtn.style.opacity = '0.5';
+            confirmBtn.style.cursor = 'not-allowed';
+            confirmBtn.setAttribute('title', 'กรุณาแก้ไขข้อผิดพลาด/ข้อมูลซ้ำซ้อนในไฟล์ Excel ก่อนนำเข้าค่ะ');
+          } else {
+            confirmBtn.disabled = false;
+            confirmBtn.style.opacity = '1';
+            confirmBtn.style.cursor = 'pointer';
+            confirmBtn.removeAttribute('title');
+          }
+        }
+
         excelPreviewTableBody.innerHTML = parsedExcelRowsToImport.map((m, idx) => {
+          const isErr = m.validationStatus === 'ERROR';
+          const msgStyle = isErr ? 'color: var(--damage-color); font-weight: 700;' : 'color: var(--new-color);';
+          
           return `
-            <tr>
+            <tr style="${isErr ? 'background: #fff1f2;' : ''}">
               <td>${idx + 1}</td>
+              <td style="${msgStyle}">${m.validationMessage}</td>
               <td><span class="code-pill">${escapeHtml(m.meterCode)}</span></td>
               <td>
                 <span class="status-chip ${m.meterStatus === 'new' ? 'new-badge' : 'used-badge'}">
@@ -3515,7 +3939,7 @@
               <td><span class="code-pill">${escapeHtml(m.meterReading)}</span></td>
               <td>${escapeHtml(formatThaiDate(m.installDate))}</td>
               <td>${escapeHtml(formatThaiDate(m.date))}</td>
-              <td style="max-width: 150px;">${escapeHtml(m.note || '-')}</td>
+              <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(m.note || '-')}</td>
             </tr>
           `;
         }).join('');
@@ -3544,6 +3968,7 @@
               meterCode: m.meterCode,
               meterReading: m.meterReading,
               customerNumber: m.customerNumber,
+              customerName: '',
               userId: currentUser.userId,
               userName: currentUser.name,
               userPhone: currentUser.phone,
@@ -3745,13 +4170,20 @@
         if (!cust) {
           return '<span style="color: var(--muted);">-</span>';
         }
+        let html = '';
         if (rec.type === 'withdraw') {
-          return `<div style="font-size: 11px; color: var(--withdraw-color); font-weight: 700;">ติดตั้งให้</div><span class="code-pill">${escapeHtml(cust)}</span>`;
+          html += `<div style="font-size: 11px; color: var(--withdraw-color); font-weight: 700; margin-bottom: 2px;">ติดตั้งให้</div>`;
+        } else if (rec.type === 'import') {
+          html += `<div style="font-size: 11px; color: var(--import-color); font-weight: 700; margin-bottom: 2px;">ถอดมาจาก</div>`;
         }
-        if (rec.type === 'import') {
-          return `<div style="font-size: 11px; color: var(--import-color); font-weight: 700;">ถอดมาจาก</div><span class="code-pill">${escapeHtml(cust)}</span>`;
+        
+        // Render either CA number block or text customer name elegantly
+        if (/^CA-/i.test(cust) || /^[0-9]+$/.test(cust)) {
+          html += `<span class="code-pill">${escapeHtml(cust)}</span>`;
+        } else {
+          html += `<div style="font-size: 13px; font-weight: 700; color: var(--ink-secondary);">${escapeHtml(cust)}</div>`;
         }
-        return `<span class="code-pill">${escapeHtml(cust)}</span>`;
+        return html;
       }
 
       function renderLatestMeterStatusTable() {
@@ -3761,7 +4193,7 @@
         if (records.length === 0) {
           tbody.innerHTML = `
             <tr>
-              <td colspan="9">
+              <td colspan="10">
                 <div class="empty-state" style="padding: 20px;">
                   <p class="empty-state-title">ยังไม่มีรายการมิเตอร์</p>
                   <p class="empty-state-sub" style="margin-bottom: 0;">เมื่อบันทึกข้อมูลมิเตอร์ สถานะล่าสุดของแต่ละรหัสจะแสดงที่นี่</p>
@@ -3779,14 +4211,15 @@
         if (query) {
           list = list.filter(rec =>
             rec.meterCode.toLowerCase().includes(query) ||
-            (rec.parcelDesc || '').toLowerCase().includes(query)
+            (rec.parcelDesc || '').toLowerCase().includes(query) ||
+            (rec.customerNumber || '').toLowerCase().includes(query)
           );
         }
 
         if (list.length === 0) {
           tbody.innerHTML = `
             <tr>
-              <td colspan="9">
+              <td colspan="10">
                 <div class="empty-state" style="padding: 16px;">
                   <p class="empty-state-title">ไม่พบรหัสมิเตอร์ที่ค้นหา</p>
                 </div>
@@ -3802,6 +4235,19 @@
             : '<span style="color: var(--muted);">-</span>';
           const cond = rec.meterStatus || 'new';
 
+          // Customer info display
+          let custDisplay = '-';
+          if (rec.type === 'withdraw' || rec.type === 'import') {
+            const cust = rec.customerNumber ? String(rec.customerNumber).trim() : '';
+            if (cust) {
+              if (/^CA-/i.test(cust) || /^[0-9]+$/.test(cust)) {
+                custDisplay = `<span class="code-pill">CA: ${escapeHtml(cust)}</span>`;
+              } else {
+                custDisplay = `<div style="font-weight: 600;">${escapeHtml(cust)}</div>`;
+              }
+            }
+          }
+
           return `
           <tr>
             <td><span class="code-pill" style="font-weight:700; color:var(--brand);">${escapeHtml(rec.meterCode)}</span></td>
@@ -3814,6 +4260,7 @@
             <td>${escapeHtml(rec.ampRatio || '-')}</td>
             <td>${readingCell}</td>
             <td><span class="status-chip ${escapeHtml(rec.type)}">${escapeHtml(getSignTypeLabel(rec.type))}</span></td>
+            <td>${custDisplay}</td>
             <td>
               <span class="code-pill" style="font-size: 11px;">${escapeHtml(rec.userId)}</span>
             </td>
@@ -3869,6 +4316,16 @@
                </button>`
             : '<span style="color: var(--muted);">ไม่มี</span>';
 
+          const cust = rec.customerNumber ? String(rec.customerNumber).trim() : '';
+          let custDisplay = '-';
+          if (cust) {
+            if (/^CA-/i.test(cust) || /^[0-9]+$/.test(cust)) {
+              custDisplay = `CA: ${escapeHtml(cust)}`;
+            } else {
+              custDisplay = `<strong>${escapeHtml(cust)}</strong>`;
+            }
+          }
+
           return `
             <tr>
               <td>${escapeHtml(formatThaiDate(rec.date))}</td>
@@ -3876,7 +4333,7 @@
               <td><span class="code-pill">${escapeHtml(rec.meterReading)}</span></td>
               <td>${escapeHtml(rec.parcelDesc || '-')}</td>
               <td>${escapeHtml(rec.ampRatio || '-')}</td>
-              <td>${escapeHtml(rec.customerNumber || '-')}</td>
+              <td>${custDisplay}</td>
               <td>
                 <div style="font-weight: 600;">${escapeHtml(rec.userName)}</div>
                 <div style="font-size: 11px; color: var(--muted);">${escapeHtml(rec.userId)}</div>
@@ -4024,7 +4481,7 @@
             autoFillFromMeterCode(meterCode, true);
 
             if (recordFeedback) {
-              recordFeedback.textContent = `ระบบเลือกมิเตอร์ "${meterCode}" (${status === 'new' ? 'คลังใหม่' : 'คลังเก่า'}) พร้อมดึงคำอธิบายพัสดุ "${parcel || '-'}" และแอมป์ "${amp || '-'}" ให้เรียบร้อยแล้ว กรุณาระบุหมายเลขผู้ใช้ไฟ CA เพื่อบันทึกเบิกใช้`;
+              recordFeedback.textContent = `ระบบเลือกมิเตอร์ "${meterCode}" (${status === 'new' ? 'คลังใหม่' : 'คลังเก่า'}) พร้อมดึงคำอธิบายพัสดุ "${parcel || '-'}" และแอมป์ "${amp || '-'}" ให้เรียบร้อยแล้ว กรุณาระบุรหัส CA หรือชื่อผู้ใช้ไฟเพื่อเบิกใช้`;
               recordFeedback.className = 'inline-feedback success';
               recordFeedback.style.background = 'var(--withdraw-bg)';
               recordFeedback.style.color = 'var(--withdraw-color)';
@@ -4208,7 +4665,7 @@
         }
       }
 
-      // Admin Edit Modal Logic (With auto-fill for PEA & ParcelDesc and proper stock reduction when changed to withdraw)
+      // Admin Edit Modal Logic
       const editRecordModal = document.getElementById('editRecordModal');
       const editRecordForm = document.getElementById('editRecordForm');
       const editRecordId = document.getElementById('editRecordId');
@@ -4269,7 +4726,7 @@
         const targetRadio = document.querySelector(`input[name="editRecordType"][value="${rec.type}"]`);
         if (targetRadio) targetRadio.checked = true;
 
-        const targetStatus = document.querySelector(`input[name="editMeterStatus"][value="${rec.meterStatus || 'new'}"]`);
+        const targetStatus = document.querySelector('input[name="editMeterStatus"][value="' + (rec.meterStatus || 'new') + '"]');
         if (targetStatus) targetStatus.checked = true;
 
         updateEditLabels();
@@ -4303,9 +4760,9 @@
         }
         if (editCustomerNumberLabel) {
           if (mode === 'withdraw') {
-            editCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (ติดตั้งให้ CA) <span class="req-star">*</span>';
+            editCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (รหัส CA) / หรือชื่อผู้ใช้ไฟ';
           } else if (mode === 'import') {
-            editCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (ถอดมาจาก CA / คลัง)';
+            editCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ CA';
           } else {
             editCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ CA';
           }
@@ -4374,6 +4831,7 @@
           records[index].meterCode = meterCodeVal;
           records[index].meterReading = meterReadingVal;
           records[index].customerNumber = customerNumberVal;
+          records[index].customerName = ''; // keep clean merge pattern
           records[index].date = dateVal;
           records[index].note = noteVal;
           records[index].photo = editPhotoDataUrl;
@@ -4421,6 +4879,9 @@
       // Initialize State & check setup / login
       loadState();
       initFirebase();
+
+      // Set up Custom Datepicker instances
+      document.querySelectorAll('.custom-date-input').forEach(setupCustomDatePicker);
 
       function checkSystemStatusAndViews() {
         if (isOnline && db) {
