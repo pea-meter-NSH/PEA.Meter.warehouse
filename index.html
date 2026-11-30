@@ -2100,12 +2100,13 @@
       };
 
       const STORAGE_KEYS = {
-        USERS: 'electric_meter_app_users_v3',
-        RECORDS: 'electric_meter_app_records_v3',
-        CURRENT_USER: 'electric_meter_app_current_user_v3',
-        ADMIN_PASSCODE: 'electric_meter_app_admin_passcode_v3',
-        INITIALIZED: 'electric_meter_app_initialized_v3'
-      };
+  USERS: 'electric_meter_app_users_v3',       // แก้เป็น users
+  RECORDS: 'electric_meter_app_records_v3',
+  CURRENT_USER: 'electric_meter_app_current_user_v3',
+  ADMIN_PASSCODE: 'electric_meter_app_admin_passcode_v3',
+  INITIALIZED: 'electric_meter_app_initialized_v3'
+};
+
 
       let users = [];
       let records = [];
@@ -2309,7 +2310,7 @@
         }
       }
 
-      // FIREBASE LIVE SYNC 2-WAY WITH ACCURATE DELETION TRACKING
+      // FIREBASE LIVE SYNC 2-WAY
       function startFirebaseListeners() {
         if (!db || !isOnline) return;
         db.collection('system_config').doc('config').onSnapshot((docSnap) => {
@@ -2347,20 +2348,25 @@
             }
           }
         });
+db.collection('meter_records').onSnapshot((snap) => {
+  const cloudRecords = [];
+  snap.forEach((doc) => {
+    const data = doc.data();
+    // บังคับให้ใช้ doc.id ของ Firestore เสมอ เพื่อให้สั่งลบได้ตรงลูก
+    cloudRecords.push({
+      ...data,
+      id: doc.id || data.id
+    });
+  });
+  records = sortRecordsLatestFirst(cloudRecords);
+  saveState();
+  renderDashboard();
+  populateAutoFillChoices();
+}, (err) => {
+  console.error("Firestore error:", err);
+  alert("เกิดข้อผิดพลาดในการเชื่อมต่อ Firestore: " + err.message);
+});
 
-        db.collection('meter_records').onSnapshot((snap) => {
-          const cloudRecords = [];
-          snap.forEach((doc) => {
-            const data = doc.data();
-            // Store the true Firestore document ID for reliable deletion sync!
-            data.docId = doc.id;
-            cloudRecords.push(data);
-          });
-          records = sortRecordsLatestFirst(cloudRecords);
-          saveState();
-          renderDashboard();
-          populateAutoFillChoices();
-        });
       }
 
       // Utility functions
@@ -2373,7 +2379,14 @@
           .replace(/'/g, '&#39;');
       }
 
-      // Format date to local standard Thai date
+      function getTodayIso() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
       function formatThaiDate(isoStr) {
         if (!isoStr) return '-';
         const parts = isoStr.split('-');
@@ -3327,11 +3340,11 @@
           }
         }
 
-        // Adjust CA label based on mode
+        // Adjust CA label based on mode (Since Customer Name field is removed)
         if (recordCustomerNumberLabel) {
           if (mode === 'withdraw') {
             recordCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (รหัส CA) / หรือระบุชื่อผู้ใช้ไฟกรณีผู้ใช้ใหม่ <span class="req-star">*</span>';
-            recordCustomerNumber.placeholder = 'กรอกรหัส CA หรือป้อนชื่อผู้ใช้ไฟ';
+            recordCustomerNumber.placeholder = 'กรอกรหัส CA หรือชื่อผู้ใช้ไฟโดยตรง';
           } else if (mode === 'import') {
             recordCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (รหัส CA) / หรือชื่อผู้ใช้ไฟ';
             recordCustomerNumber.placeholder = 'ระบุรหัส CA หรือชื่อผู้ใช้ไฟที่ถอดคืนมา (ถ้ามี)';
@@ -4046,23 +4059,18 @@
 
           openConfirmDialog(`คุณแน่ใจหรือไม่ว่าต้องการลบรายการที่เลือกทั้งหมด ${checkedCbs.length} รายการจากระบบ?`, () => {
             const idsToDelete = Array.from(checkedCbs).map(cb => cb.dataset.id);
-            const selectedRecords = records.filter(r => idsToDelete.includes(r.id));
             
             records = records.filter(r => !idsToDelete.includes(r.id));
             saveState();
 
             if (isOnline && db) {
-              selectedRecords.forEach(rec => {
-                // Dual deletion key strategy: docId (Firestore key) and query matching 'id' field to guarantee deletion!
-                const targetDocId = rec.docId || rec.id;
-                db.collection('meter_records').doc(targetDocId).delete().catch(err => {
-                  console.warn("Bulk Delete docId failed:", err);
-                });
-                db.collection('meter_records').where('id', '==', rec.id).get().then(qs => {
-                  qs.forEach(doc => {
-                    doc.ref.delete();
-                  });
-                });
+              const batch = db.batch();
+              idsToDelete.forEach(id => {
+                const docRef = db.collection('meter_records').doc(id);
+                batch.delete(docRef);
+              });
+              batch.commit().catch(err => {
+                console.warn("Bulk delete on Cloud failed:", err);
               });
             }
 
@@ -4616,32 +4624,32 @@
             });
           });
 
-          tbody.querySelectorAll('.delete-record-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              const rec = records.find((r) => r.id === btn.dataset.id);
-              if (rec) {
-                openConfirmDialog(`คุณแน่ใจหรือไม่ว่าต้องการลบรายการของมิเตอร์ ${rec.meterCode} (${getSignTypeLabel(rec.type)})?`, () => {
-                  records = records.filter(r => r.id !== rec.id);
-                  saveState();
-                  
-                  if (isOnline && db) {
-                    // Dual deletion key strategy: docId (Firestore key) and query matching 'id' field to guarantee deletion!
-                    const targetDocId = rec.docId || rec.id;
-                    db.collection('meter_records').doc(targetDocId).delete().catch(err => {
-                      console.warn("Delete docId failed:", err);
-                    });
-                    db.collection('meter_records').where('id', '==', rec.id).get().then(qs => {
-                      qs.forEach(doc => {
-                        doc.ref.delete();
-                      });
-                    });
-                  }
-                  renderDashboard();
-                  populateAutoFillChoices();
-                });
-              }
-            });
-          });
+          // ตัวอย่างการแก้ปุ่มลบเดี่ยว:
+tbody.querySelectorAll('.delete-record-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const recId = btn.dataset.id;
+    const rec = records.find(r => r.id === recId);
+    if (!rec) return;
+
+    openConfirmDialog(`คุณแน่ใจหรือไม่ว่าต้องการลบรายการของมิเตอร์ ${rec.meterCode} (${getSignTypeLabel(rec.type)})?`, async () => {
+      try {
+        if (isOnline && db) {
+          // ลบบน Firestore ให้สำเร็จจริงก่อน
+          await db.collection('meter_records').doc(recId).delete();
+        }
+        
+        // ลบออกจากตัวแปรในเครื่องและบันทึก LocalStorage
+        records = records.filter(r => r.id !== recId);
+        saveState();
+        renderDashboard();
+        populateAutoFillChoices();
+      } catch (err) {
+        console.error("Delete failed:", err);
+        alert("ไม่สามารถลบข้อมูลบนคลาวด์ได้: " + err.message + "\n(กรุณาตรวจสอบ Firestore Security Rules บน Firebase Console)");
+      }
+    });
+  });
+});
 
           const selectAllInp = document.getElementById('selectAllRecords');
           if (selectAllInp) {
