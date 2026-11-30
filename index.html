@@ -2100,7 +2100,7 @@
       };
 
       const STORAGE_KEYS = {
-        USERS: 'electric_meter_app_records_v3',
+        USERS: 'electric_meter_app_users_v3',
         RECORDS: 'electric_meter_app_records_v3',
         CURRENT_USER: 'electric_meter_app_current_user_v3',
         ADMIN_PASSCODE: 'electric_meter_app_admin_passcode_v3',
@@ -2309,7 +2309,7 @@
         }
       }
 
-      // FIREBASE LIVE SYNC 2-WAY
+      // FIREBASE LIVE SYNC 2-WAY WITH ACCURATE DELETION TRACKING
       function startFirebaseListeners() {
         if (!db || !isOnline) return;
         db.collection('system_config').doc('config').onSnapshot((docSnap) => {
@@ -2351,7 +2351,10 @@
         db.collection('meter_records').onSnapshot((snap) => {
           const cloudRecords = [];
           snap.forEach((doc) => {
-            cloudRecords.push(doc.data());
+            const data = doc.data();
+            // Store the true Firestore document ID for reliable deletion sync!
+            data.docId = doc.id;
+            cloudRecords.push(data);
           });
           records = sortRecordsLatestFirst(cloudRecords);
           saveState();
@@ -2370,14 +2373,7 @@
           .replace(/'/g, '&#39;');
       }
 
-      function getTodayIso() {
-        const d = new Date();
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
-      }
-
+      // Format date to local standard Thai date
       function formatThaiDate(isoStr) {
         if (!isoStr) return '-';
         const parts = isoStr.split('-');
@@ -3331,11 +3327,11 @@
           }
         }
 
-        // Adjust CA label based on mode (Since Customer Name field is removed)
+        // Adjust CA label based on mode
         if (recordCustomerNumberLabel) {
           if (mode === 'withdraw') {
             recordCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (รหัส CA) / หรือระบุชื่อผู้ใช้ไฟกรณีผู้ใช้ใหม่ <span class="req-star">*</span>';
-            recordCustomerNumber.placeholder = 'กรอกรหัส CA หรือชื่อผู้ใช้ไฟโดยตรง';
+            recordCustomerNumber.placeholder = 'กรอกรหัส CA หรือป้อนชื่อผู้ใช้ไฟ';
           } else if (mode === 'import') {
             recordCustomerNumberLabel.innerHTML = 'หมายเลขผู้ใช้ไฟ (รหัส CA) / หรือชื่อผู้ใช้ไฟ';
             recordCustomerNumber.placeholder = 'ระบุรหัส CA หรือชื่อผู้ใช้ไฟที่ถอดคืนมา (ถ้ามี)';
@@ -4050,18 +4046,23 @@
 
           openConfirmDialog(`คุณแน่ใจหรือไม่ว่าต้องการลบรายการที่เลือกทั้งหมด ${checkedCbs.length} รายการจากระบบ?`, () => {
             const idsToDelete = Array.from(checkedCbs).map(cb => cb.dataset.id);
+            const selectedRecords = records.filter(r => idsToDelete.includes(r.id));
             
             records = records.filter(r => !idsToDelete.includes(r.id));
             saveState();
 
             if (isOnline && db) {
-              const batch = db.batch();
-              idsToDelete.forEach(id => {
-                const docRef = db.collection('meter_records').doc(id);
-                batch.delete(docRef);
-              });
-              batch.commit().catch(err => {
-                console.warn("Bulk delete on Cloud failed:", err);
+              selectedRecords.forEach(rec => {
+                // Dual deletion key strategy: docId (Firestore key) and query matching 'id' field to guarantee deletion!
+                const targetDocId = rec.docId || rec.id;
+                db.collection('meter_records').doc(targetDocId).delete().catch(err => {
+                  console.warn("Bulk Delete docId failed:", err);
+                });
+                db.collection('meter_records').where('id', '==', rec.id).get().then(qs => {
+                  qs.forEach(doc => {
+                    doc.ref.delete();
+                  });
+                });
               });
             }
 
@@ -4624,7 +4625,16 @@
                   saveState();
                   
                   if (isOnline && db) {
-                    db.collection('meter_records').doc(rec.id).delete();
+                    // Dual deletion key strategy: docId (Firestore key) and query matching 'id' field to guarantee deletion!
+                    const targetDocId = rec.docId || rec.id;
+                    db.collection('meter_records').doc(targetDocId).delete().catch(err => {
+                      console.warn("Delete docId failed:", err);
+                    });
+                    db.collection('meter_records').where('id', '==', rec.id).get().then(qs => {
+                      qs.forEach(doc => {
+                        doc.ref.delete();
+                      });
+                    });
                   }
                   renderDashboard();
                   populateAutoFillChoices();
